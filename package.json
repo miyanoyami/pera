@@ -6,7 +6,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "running:sync": "node scripts/sync-garmin.mjs",
+    "running:add": "node scripts/add-run.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.9",

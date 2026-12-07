@@ -1,0 +1,417 @@
+---
+import { Image } from 'astro:assets';
+import visual from '../assets/images/running/visual.png';
+import runsData from '../data/runs.json';
+import { formatDate, formatKm, formatTime, groupByPeriod, monthlyStats, summarize, type Run } from '../lib/running';
+
+/* # 設計
+ * 宮乃やみのランニングページ。配色は白 × 黒 × ネイビー（公式サイトの立ち絵のスカートの色）、書体は Barlow Condensed と Noto Sans JP。グラデーションは使わない。
+ *
+ * ## ページ構成
+ * ビジュアル → SHOES → PB → TRAINING（累積 → 年間 → 推移 → EVENTS と大きな単位から並べる）
+ *
+ * ## データ
+ * 練習記録は src/data/runs.json（更新方法は README を参照）。記録識別子は重複排除用で、画面には出さない。
+ * ビジュアルは透過の全身絵（src/assets/images/running/visual.png）。ビルド時に縮小して WebP に変換する。
+ */
+
+const personalBests = [
+  { event: 'フルマラソン', time: '03:3x:xx', note: '2026年11月', remark: '※詳細タイムは内緒' },
+  { event: 'ハーフマラソン（練習）', time: '01:37:34', note: '2026年11月' },
+];
+
+const shoes = [
+  { name: 'HOKA Mach7', use: 'トレーニング用' },
+  { name: 'HOKA Rincon4', use: 'トレーニング用' },
+  { name: 'ASICS MAGIC SPEED5', use: 'レース用' },
+  { name: 'SALOMON SPEEDCROSS PEAK', use: 'トレイル用' },
+  { name: 'ワラーチ', use: 'トレーニング・旅先用' },
+];
+
+const runs = (runsData as Run[]).toSorted((a, b) => b.date.localeCompare(a.date));
+const total = summarize(runs);
+const years = groupByPeriod(runs, 4).map(([year, items]) => ({ year, ...summarize(items) }));
+const months = groupByPeriod(runs, 7);
+const stats = monthlyStats(runs);
+
+const charts = [
+  { key: 'vo2max', title: 'VO2max', unit: '' },
+  { key: 'pace', title: '平均ペース', unit: '/km' },
+  { key: 'distance', title: '平均距離', unit: 'km' },
+];
+
+const links = [
+  { label: 'Profile', href: '/pera/miyanoyami' },
+  { label: 'Blog', href: '/pera/blog' },
+];
+
+const arrowBtn = 'w-10 h-10 border border-ink flex items-center justify-center hover:bg-ink hover:text-paper transition-colors disabled:opacity-25 disabled:pointer-events-none';
+const h2 = 'font-display font-semibold text-5xl md:text-6xl tracking-[0.02em]';
+const h3 = 'font-bold text-xl';
+---
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" type="image/x-icon" href="/pera/favicon.ico" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="generator" content={Astro.generator} />
+  <title>ランニング | 宮乃やみ公式サイト</title>
+  <meta name="description" content="宮乃やみのランニング記録。自己ベスト、シューズ、日々の練習の記録" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- グラフはブラウザで描画するため、スコープなしで読み込む -->
+  <style is:global>
+    @import "tailwindcss";
+
+    @theme {
+      --color-paper: #f7f9fc;
+      --color-ink: #12151f;
+      --color-sumi: #465066;
+      --color-mute: #687188;
+      --color-line: #d9dfea;
+      --color-accent: #294a75;
+      --font-display: 'Barlow Condensed', sans-serif;
+      --font-sans: 'Noto Sans JP', sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 3.5rem;
+    }
+
+    body {
+      margin: 0;
+      background: var(--color-paper);
+      color: var(--color-ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      word-break: auto-phrase;
+    }
+
+    .font-display {
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="fixed inset-x-0 top-0 z-50 bg-paper border-b border-line">
+    <div class="max-w-6xl mx-auto h-14 px-4 md:px-8 flex items-center justify-between">
+      <a href="/pera/miyanoyami" class="font-display font-medium text-base md:text-lg tracking-[0.08em] whitespace-nowrap">MIYANO YAMI</a>
+      <ul class="flex items-center gap-4 md:gap-6 font-display font-medium text-sm tracking-[0.06em] text-sumi">
+        <li><a href="#shoes" class="hover:text-accent transition-colors">SHOES</a></li>
+        <li><a href="#pb" class="hover:text-accent transition-colors">PB</a></li>
+        <li><a href="#training" class="hover:text-accent transition-colors">TRAINING</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <header id="top" class="pt-14 bg-accent text-paper">
+    <div class="max-w-6xl mx-auto px-4 md:px-8 pt-10 md:pt-0 md:grid md:grid-cols-2 md:items-center">
+      <h1 class="font-display font-bold italic text-7xl md:text-8xl lg:text-[10rem] leading-none">RUNNING</h1>
+      <Image src={visual} width={1200} format="webp" loading="eager" fetchpriority="high" alt="ランニングウェア姿の宮乃やみ" class="mx-auto w-full h-[500px] md:h-[calc(100vh-3.5rem)] md:min-h-[560px] md:max-h-[960px] object-contain" />
+    </div>
+  </header>
+
+  <main>
+    <!-- SHOES -->
+    <section id="shoes" class="border-b border-line">
+      <div class="max-w-6xl mx-auto px-4 md:px-8 py-16 md:py-24 grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 md:gap-14">
+        <div class="flex items-baseline gap-4 self-start">
+          <h2 class={h2}>SHOES</h2>
+          <span class="text-sm text-mute">シューズ</span>
+        </div>
+        <ul class="border-t border-ink">
+          {shoes.map((s) => (
+            <li class="flex items-baseline justify-between gap-4 py-4 border-b border-line">
+              <span>{s.name}</span>
+              <span class="text-sm text-sumi text-right">{s.use}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- PB -->
+    <section id="pb" class="max-w-6xl mx-auto px-4 md:px-8 py-16 md:py-24">
+      <div class="flex items-baseline gap-4 mb-10">
+        <h2 class={h2}>PB</h2>
+        <span class="text-sm text-mute">自己ベスト</span>
+      </div>
+      <dl class="grid md:grid-cols-2 gap-10 md:gap-14">
+        {personalBests.map((pb) => (
+          <div class="border-t border-ink pt-5">
+            <dt class="font-bold text-lg">{pb.event}</dt>
+            <dd>
+              <p class="font-display font-medium text-6xl md:text-7xl leading-none my-4">{pb.time}</p>
+              <p class="text-sm text-sumi">{pb.note}{pb.remark && <span class="ml-3 text-mute">{pb.remark}</span>}</p>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <!-- TRAINING：累積 → 年間 → 推移 → EVENTS -->
+    <section id="training">
+      <div class="bg-ink text-paper">
+        <div class="max-w-6xl mx-auto px-4 md:px-8 py-16 md:py-24">
+          <div class="flex items-baseline gap-4 mb-10">
+            <h2 class={h2}>TRAINING</h2>
+            <span class="text-sm text-line">2026年1月からの累積</span>
+          </div>
+          <dl class="grid sm:grid-cols-2 gap-8 md:gap-14">
+            <div>
+              <dt class="text-sm text-line mb-2">走行距離</dt>
+              <dd class="font-display font-medium text-6xl md:text-8xl leading-none">{formatKm(total.distance, 1)}<span class="text-2xl ml-2">km</span></dd>
+            </div>
+            <div>
+              <dt class="text-sm text-line mb-2">獲得標高</dt>
+              <dd class="font-display font-medium text-6xl md:text-8xl leading-none">{total.elevation.toLocaleString('en-US')}<span class="text-2xl ml-2">m</span></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      {runs.length === 0 ? (
+        <p class="max-w-6xl mx-auto px-4 md:px-8 py-16 text-sumi">記録はまだありません。</p>
+      ) : (
+        <div class="max-w-6xl mx-auto px-4 md:px-8 py-16 md:py-24 space-y-16 md:space-y-24">
+          <!-- 年間 -->
+          <div data-pager>
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+              <h3 class={h3}>年間</h3>
+              <div class="flex flex-wrap border border-ink">
+                {years.map((y, i) => (
+                  <button type="button" data-page={i} aria-pressed={i === 0 ? 'true' : 'false'} class="px-5 py-2 font-display font-medium text-base aria-pressed:bg-ink aria-pressed:text-paper transition-colors">{y.year}</button>
+                ))}
+              </div>
+            </div>
+            {years.map((y, i) => (
+              <dl data-panel hidden={i !== 0} aria-label={`${y.year}年`} class="border-y border-ink sm:grid sm:grid-cols-3 sm:divide-x divide-y sm:divide-y-0 divide-line">
+                {[
+                  { label: '走行距離', value: formatKm(y.distance, 1), unit: 'km' },
+                  { label: '獲得標高', value: y.elevation.toLocaleString('en-US'), unit: 'm' },
+                  { label: '平均ペース', value: y.pace === null ? '—' : formatTime(y.pace), unit: '/km' },
+                ].map((item) => (
+                  <div class="flex sm:block items-baseline justify-between py-4 sm:py-6 sm:px-6 sm:first:pl-0">
+                    <dt class="text-sm text-sumi sm:mb-2">{item.label}</dt>
+                    <dd class="font-display font-medium text-4xl md:text-5xl leading-none">{item.value}<span class="text-lg ml-1 text-sumi">{item.unit}</span></dd>
+                  </div>
+                ))}
+              </dl>
+            ))}
+          </div>
+
+          <!-- 推移：当月までの12ヶ月 -->
+          <div id="trend" data-pager>
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+              <h3 class={h3}>推移</h3>
+              <div class="flex border border-ink">
+                {charts.map((c, i) => (
+                  <button type="button" data-page={i} aria-pressed={i === 0 ? 'true' : 'false'} class="px-3 md:px-5 py-2 text-sm aria-pressed:bg-ink aria-pressed:text-paper transition-colors">{c.title}</button>
+                ))}
+              </div>
+            </div>
+            {charts.map((c, i) => (
+              <figure data-panel hidden={i !== 0}>
+                <figcaption class="flex items-baseline justify-between border-t border-ink pt-5 mb-5">
+                  <span class="font-display font-medium text-xl text-sumi" data-trend-month></span>
+                  <span class="font-display font-medium text-5xl md:text-6xl leading-none"><span data-value={c.key}>—</span>{c.unit && <span class="text-xl ml-1 text-sumi">{c.unit}</span>}</span>
+                </figcaption>
+                <div data-chart={c.key} role="img" aria-label={`${c.title}の12ヶ月の推移。左右キーで月を選択`} tabindex="0" class="h-64 md:h-96 touch-pan-y"></div>
+              </figure>
+            ))}
+            <details class="mt-8">
+              <summary class="cursor-pointer w-fit text-sm text-accent">表で見る</summary>
+              <table class="w-full mt-4 text-sm text-right">
+                <thead class="text-xs text-sumi border-b border-ink">
+                  <tr>
+                    <th scope="col" class="py-2 font-normal text-left">年月</th>
+                    <th scope="col" class="py-2 font-normal">VO2max</th>
+                    <th scope="col" class="py-2 font-normal">平均ペース</th>
+                    <th scope="col" class="py-2 font-normal">平均距離</th>
+                  </tr>
+                </thead>
+                <tbody data-trend-table class="font-display font-medium text-base"></tbody>
+              </table>
+            </details>
+            <p class="mt-4 text-xs text-mute">VO2maxは、計測のない月は前月の値を表示しています。</p>
+          </div>
+
+          <!-- EVENTS：練習記録を月ごとに表示 -->
+          <div data-pager>
+            <div class="flex items-center justify-between gap-4 mb-6">
+              <h3 class="font-display font-semibold text-3xl tracking-[0.02em]">EVENTS</h3>
+              <div class="flex items-center gap-3">
+                <button type="button" data-step="1" class={arrowBtn} aria-label="前の月" disabled={months.length < 2}>←</button>
+                <div class="font-display font-medium text-xl w-20 text-center" aria-live="polite">
+                  {months.map(([month], i) => <span data-label hidden={i !== 0}>{formatDate(month)}</span>)}
+                </div>
+                <button type="button" data-step="-1" class={arrowBtn} aria-label="次の月" disabled>→</button>
+              </div>
+            </div>
+            {months.map(([month, items], i) => (
+              <table data-panel hidden={i !== 0} aria-label={`${formatDate(month)}のEVENTS`} class="w-full text-right border-t border-ink">
+                <thead class="text-xs text-sumi">
+                  <tr class="border-b border-line">
+                    <th scope="col" class="py-3 font-normal text-left">年月日</th>
+                    <th scope="col" class="py-3 font-normal">距離</th>
+                    <th scope="col" class="py-3 font-normal">タイム</th>
+                    <th scope="col" class="py-3 font-normal">獲得標高</th>
+                    <th scope="col" class="py-3 font-normal">VO2max</th>
+                  </tr>
+                </thead>
+                <tbody class="font-display font-medium text-base md:text-lg">
+                  {items.map((r) => (
+                    <tr class="border-b border-line">
+                      <td class="py-3 text-left"><time datetime={r.date}>{formatDate(r.date)}</time></td>
+                      <td>{formatKm(r.distance, 2)}<span class="text-xs ml-0.5 text-sumi">km</span></td>
+                      <td>{r.duration === null ? '—' : formatTime(r.duration)}</td>
+                      <td>{r.elevation.toLocaleString('en-US')}<span class="text-xs ml-0.5 text-sumi">m</span></td>
+                      <td>{r.vo2max}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  </main>
+
+  <footer class="bg-ink text-paper">
+    <div class="max-w-6xl mx-auto px-4 md:px-8 py-12 flex flex-col md:flex-row gap-6 md:items-center md:justify-between">
+      <p class="font-display font-medium text-xl tracking-[0.08em]">MIYANO YAMI</p>
+      <ul class="flex gap-6 font-display font-medium text-sm tracking-[0.06em]">
+        {links.map((l) => (
+          <li><a href={l.href} class="hover:text-line transition-colors">{l.label.toUpperCase()}</a></li>
+        ))}
+      </ul>
+      <p class="text-xs text-mute">&copy; 宮乃やみ all rights reserved.</p>
+    </div>
+  </footer>
+
+  <script type="application/json" id="trend-data" set:html={JSON.stringify(stats)} />
+
+  <script>
+    import { formatDate, formatKm, formatTime, lastTwelveMonths, type MonthStat } from '../lib/running';
+
+    // 年・月の切り替え（パネルは新しい順に並んでいる）
+    document.querySelectorAll<HTMLElement>('[data-pager]').forEach((root) => {
+      const panels = root.querySelectorAll<HTMLElement>('[data-panel]');
+      const labels = root.querySelectorAll<HTMLElement>('[data-label]');
+      const pages = root.querySelectorAll<HTMLButtonElement>('[data-page]');
+      const steps = root.querySelectorAll<HTMLButtonElement>('[data-step]');
+      let current = 0;
+      const show = (i: number) => {
+        current = i;
+        panels.forEach((el, j) => (el.hidden = j !== i));
+        labels.forEach((el, j) => (el.hidden = j !== i));
+        pages.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+        steps.forEach((b) => (b.disabled = !panels[i + Number(b.dataset.step)]));
+      };
+      pages.forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.page))));
+      steps.forEach((b) => b.addEventListener('click', () => show(current + Number(b.dataset.step))));
+    });
+
+    // 推移グラフ。「当月」は閲覧時点（日本時間）で決める
+    type Metric = 'vo2max' | 'pace' | 'distance';
+    const metrics: Record<Metric, { steps: number[]; format: (v: number) => string }> = {
+      vo2max: { steps: [1, 2, 5, 10, 20], format: (v) => String(v) },
+      pace: { steps: [5, 10, 15, 30, 60, 120, 300], format: formatTime },
+      distance: { steps: [500, 1000, 2000, 5000, 10000, 20000], format: (v) => formatKm(v, 1) },
+    };
+
+    const trend = document.getElementById('trend');
+    if (trend) {
+      const stats: MonthStat[] = JSON.parse(document.getElementById('trend-data')!.textContent!);
+      const currentMonth = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 7);
+      const months = lastTwelveMonths(stats, currentMonth);
+      const text = (key: Metric, m: MonthStat) => (m[key] === null ? '—' : metrics[key].format(m[key]));
+      const chartEls = [...trend.querySelectorAll<HTMLElement>('[data-chart]')];
+      const pad = { top: 10, right: 10, bottom: 30, left: 46 };
+      let selected = months.length - 1;
+
+      const xAt = (i: number, width: number) => pad.left + (i * (width - pad.left - pad.right)) / (months.length - 1);
+
+      const draw = (el: HTMLElement) => {
+        const key = el.dataset.chart as Metric;
+        const { steps, format } = metrics[key];
+        const { clientWidth: w, clientHeight: h } = el;
+        const points = months.flatMap((m, i) => (m[key] === null ? [] : [{ i, value: m[key] }]));
+        if (!points.length || !w) return;
+
+        // 値のない月で線を途切れさせる
+        const segments: (typeof points)[] = [];
+        points.forEach((p, n) => {
+          if (n > 0 && points[n - 1].i === p.i - 1) segments.at(-1)!.push(p);
+          else segments.push([p]);
+        });
+
+        const values = points.map((p) => p.value);
+        const [min, max] = [Math.min(...values), Math.max(...values)];
+        const step = steps.find((s) => (max - min) / s <= 3) ?? steps.at(-1)!;
+        let lo = Math.floor(min / step) * step;
+        let hi = Math.ceil(max / step) * step;
+        if (lo === hi) [lo, hi] = [Math.max(0, lo - step), hi + step];
+
+        const y = (v: number) => {
+          const ratio = (v - lo) / (hi - lo);
+          return pad.top + (1 - ratio) * (h - pad.top - pad.bottom);
+        };
+        const ticks = Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, n) => lo + n * step);
+
+        el.innerHTML = `<svg width="${w}" height="${h}" class="block font-display font-medium" aria-hidden="true">
+          ${ticks.map((t) => `<line x1="${pad.left}" x2="${w - pad.right}" y1="${y(t)}" y2="${y(t)}" class="stroke-line" />
+            <text x="${pad.left - 8}" y="${y(t) + 4}" text-anchor="end" class="fill-sumi text-sm">${format(t)}</text>`).join('')}
+          ${months.map((m, i) => ((w >= 640 || i % 3 === 2) ? `<text x="${i === 11 ? w : xAt(i, w)}" y="${h - 4}" text-anchor="${i === 11 ? 'end' : 'middle'}" class="fill-sumi text-sm">${formatDate(m.month)}</text>` : '')).join('')}
+          <line x1="${xAt(selected, w)}" x2="${xAt(selected, w)}" y1="${pad.top}" y2="${h - pad.bottom}" class="stroke-mute" />
+          ${segments.map((seg) => (seg.length === 1
+            ? `<circle cx="${xAt(seg[0].i, w)}" cy="${y(seg[0].value)}" r="4" class="fill-accent" />`
+            : `<polyline points="${seg.map((p) => `${xAt(p.i, w)},${y(p.value)}`).join(' ')}" fill="none" stroke-width="2" stroke-linejoin="round" class="stroke-accent" />`)).join('')}
+          ${points.filter((p) => p.i === selected).map((p) => `<circle cx="${xAt(p.i, w)}" cy="${y(p.value)}" r="5" stroke-width="2" class="fill-accent stroke-paper" />`).join('')}
+        </svg>`;
+      };
+
+      const select = (i: number) => {
+        selected = Math.max(0, Math.min(months.length - 1, i));
+        const m = months[selected];
+        trend.querySelectorAll('[data-trend-month]').forEach((el) => (el.textContent = formatDate(m.month)));
+        trend.querySelectorAll<HTMLElement>('[data-value]').forEach((el) => (el.textContent = text(el.dataset.value as Metric, m)));
+        chartEls.forEach(draw);
+      };
+
+      chartEls.forEach((el) => {
+        const pick = (e: PointerEvent) => {
+          const rect = el.getBoundingClientRect();
+          const ratio = (e.clientX - rect.left - pad.left) / (rect.width - pad.left - pad.right);
+          const i = Math.max(0, Math.min(months.length - 1, Math.round(ratio * (months.length - 1))));
+          if (i !== selected) select(i);
+        };
+        el.addEventListener('pointermove', pick);
+        el.addEventListener('pointerdown', pick);
+        el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') select(months.length - 1); });
+        el.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          select(selected + (e.key === 'ArrowRight' ? 1 : -1));
+        });
+        new ResizeObserver(() => draw(el)).observe(el);
+      });
+
+      trend.querySelector('[data-trend-table]')!.innerHTML = months.toReversed().map((m) => `<tr class="border-b border-line">
+        <th scope="row" class="py-2 font-medium text-left">${formatDate(m.month)}</th>
+        <td>${text('vo2max', m)}</td><td>${text('pace', m)}</td><td>${text('distance', m)}${m.distance === null ? '' : '<span class="text-xs ml-0.5 text-sumi">km</span>'}</td>
+      </tr>`).join('');
+      select(selected);
+    }
+  </script>
+</body>
+</html>

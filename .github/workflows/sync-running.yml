@@ -1,0 +1,39 @@
+name: Sync running records
+
+# Garmin から練習記録を取得してコミットし、サイトを再デプロイします（手動実行のみ）。
+# 実行前に Secrets の GARMIN_API_KEY に Garmin の API キーを設定してください。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-running
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Fetch records from Garmin
+        run: node scripts/sync-garmin.mjs
+        env:
+          API_KEY: ${{ secrets.GARMIN_API_KEY }}
+      - name: Commit and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/data/runs.json; then
+            echo "新しい記録はありません"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update running records" -- src/data/runs.json
+          git push origin HEAD:main
+          # GITHUB_TOKEN による push では deploy.yml が起動しないため、明示的に実行する
+          gh workflow run deploy.yml --ref main
