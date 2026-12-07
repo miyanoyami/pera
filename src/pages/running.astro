@@ -8,7 +8,7 @@ import { formatDate, formatKm, formatTime, groupByPeriod, monthlyStats, summariz
  * 宮乃やみのランニングページ。配色は白 × 黒 × ネイビー（公式サイトの立ち絵のスカートの色）、書体は Barlow Condensed と Noto Sans JP。グラデーションは使わない。
  *
  * ## ページ構成
- * ビジュアル → SHOES → PB → TRAINING（累積 → 年間 → 推移 → EVENTS と大きな単位から並べる）
+ * ビジュアル → SHOES → PB → TRAINING（累積 → YEARLY → TRENDS → EVENTS と大きな単位から並べる）
  *
  * ## データ
  * 練習記録は src/data/runs.json（更新方法は README を参照）。記録識別子は重複排除用で、画面には出さない。
@@ -47,7 +47,7 @@ const links = [
 
 const arrowBtn = 'w-10 h-10 border border-ink flex items-center justify-center hover:bg-ink hover:text-paper transition-colors disabled:opacity-25 disabled:pointer-events-none';
 const h2 = 'font-display font-semibold text-5xl md:text-6xl tracking-[0.02em]';
-const h3 = 'font-bold text-xl';
+const h3 = 'font-display font-semibold text-3xl tracking-[0.02em]';
 ---
 
 <!DOCTYPE html>
@@ -158,24 +158,25 @@ const h3 = 'font-bold text-xl';
       </dl>
     </section>
 
-    <!-- TRAINING：累積 → 年間 → 推移 → EVENTS -->
+    <!-- TRAINING：累積 → YEARLY → TRENDS → EVENTS -->
     <section id="training">
       <div class="bg-ink text-paper">
         <div class="max-w-6xl mx-auto px-4 md:px-8 py-16 md:py-24">
           <div class="flex items-baseline gap-4 mb-10">
             <h2 class={h2}>TRAINING</h2>
-            <span class="text-sm text-line">2026年1月からの累積</span>
+            <span class="text-sm text-line">トレーニング</span>
           </div>
           <dl class="grid sm:grid-cols-2 gap-8 md:gap-14">
             <div>
-              <dt class="text-sm text-line mb-2">走行距離</dt>
+              <dt class="text-sm text-line mb-2">累積走行距離</dt>
               <dd class="font-display font-medium text-6xl md:text-8xl leading-none">{formatKm(total.distance, 1)}<span class="text-2xl ml-2">km</span></dd>
             </div>
             <div>
-              <dt class="text-sm text-line mb-2">獲得標高</dt>
+              <dt class="text-sm text-line mb-2">累積獲得標高</dt>
               <dd class="font-display font-medium text-6xl md:text-8xl leading-none">{total.elevation.toLocaleString('en-US')}<span class="text-2xl ml-2">m</span></dd>
             </div>
           </dl>
+          <p class="mt-8 text-xs text-line">2026年1月から集計</p>
         </div>
       </div>
 
@@ -183,10 +184,10 @@ const h3 = 'font-bold text-xl';
         <p class="max-w-6xl mx-auto px-4 md:px-8 py-16 text-sumi">記録はまだありません。</p>
       ) : (
         <div class="max-w-6xl mx-auto px-4 md:px-8 py-16 md:py-24 space-y-16 md:space-y-24">
-          <!-- 年間 -->
+          <!-- YEARLY：年ごとの合計 -->
           <div data-pager>
             <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-              <h3 class={h3}>年間</h3>
+              <h3 class={h3}>YEARLY</h3>
               <div class="flex flex-wrap border border-ink">
                 {years.map((y, i) => (
                   <button type="button" data-page={i} aria-pressed={i === 0 ? 'true' : 'false'} class="px-5 py-2 font-display font-medium text-base aria-pressed:bg-ink aria-pressed:text-paper transition-colors">{y.year}</button>
@@ -209,10 +210,10 @@ const h3 = 'font-bold text-xl';
             ))}
           </div>
 
-          <!-- 推移：当月までの12ヶ月 -->
+          <!-- TRENDS：当月までの12ヶ月 -->
           <div id="trend" data-pager>
             <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-              <h3 class={h3}>推移</h3>
+              <h3 class={h3}>TRENDS</h3>
               <div class="flex border border-ink">
                 {charts.map((c, i) => (
                   <button type="button" data-page={i} aria-pressed={i === 0 ? 'true' : 'false'} class="px-3 md:px-5 py-2 text-sm aria-pressed:bg-ink aria-pressed:text-paper transition-colors">{c.title}</button>
@@ -248,7 +249,7 @@ const h3 = 'font-bold text-xl';
           <!-- EVENTS：練習記録を月ごとに表示 -->
           <div data-pager>
             <div class="flex items-center justify-between gap-4 mb-6">
-              <h3 class="font-display font-semibold text-3xl tracking-[0.02em]">EVENTS</h3>
+              <h3 class={h3}>EVENTS</h3>
               <div class="flex items-center gap-3">
                 <button type="button" data-step="1" class={arrowBtn} aria-label="前の月" disabled={months.length < 2}>←</button>
                 <div class="font-display font-medium text-xl w-20 text-center" aria-live="polite">
