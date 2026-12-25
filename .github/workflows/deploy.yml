@@ -7,9 +7,6 @@ on:
     branches: [ main ]
   # このワークフローをGitHubのActionsタブから手動で実行できるようにします。
   workflow_dispatch:
-  # おすすめ動画（WATCH）の情報を更新するため、毎日 6:17（日本時間）に実行します。
-  schedule:
-    - cron: "17 21 * * *"
 
 # このジョブがリポジトリをクローンし、ページデプロイメントを作成することを許可します。
 permissions:
@@ -20,31 +17,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # 定期実行で src/data/youtube.json をコミットするため
     steps:
       - name: Checkout your repository using git
         uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 23
-      - name: Fetch video data from YouTube
-        # 失敗しても、コミット済みの src/data/youtube.json でビルドを続ける
-        continue-on-error: true
-        run: |
-          npm ci --ignore-scripts
-          node scripts/sync-youtube.mjs
-        env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-      - name: Commit video data
-        if: github.event_name == 'schedule'
-        continue-on-error: true
-        run: |
-          git diff --quiet -- src/data/youtube.json && exit 0
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update video data" -- src/data/youtube.json
-          git push origin HEAD:main
       - name: Install, build, and upload your site
         uses: withastro/action@v6
         with:

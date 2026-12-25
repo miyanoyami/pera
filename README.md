@@ -69,6 +69,6 @@ YOUTUBE_API_KEY=xxx npm run watch:sync
 ```
 
 - API キーなしでも実行できますが、取得できるのは新しく足した動画のタイトルだけで、長さは出ません。
-- GitHub Actions では push 時と毎日1回、自動で更新します。事前に Secrets の `YOUTUBE_API_KEY` を設定してください。
-- 取得に失敗したときは前回の `youtube.json` でビルドします。
+- 自動では更新しません。`watch.yaml` の動画を変えたら上のコマンドを実行し、`youtube.json` も一緒にコミットしてください。
+- 取得に失敗したときは前回の値を残します。
 - `TODO` の項目と取得できなかった動画は、ビルドログに一覧で出ます。
