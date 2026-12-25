@@ -58,3 +58,17 @@ GitHub Actions の「Sync running records」を手動実行すると、取得・
 - 42km 以上の記録は、詳細タイムを公開しないためタイムを保存しません（平均ペースの計算からも除きます）。
 - ビジュアル画像は `src/assets/images/running/visual.png` です（ビルド時に WebP へ変換します）。
 - PB とシューズは `src/pages/running.astro` の先頭で編集します。
+
+## おすすめ動画（/pera/miyanoyami の WATCH）
+
+載せる動画・順番・ひとことは `src/data/watch.yaml` で編集します。タイトルや長さは YouTube から取得して `src/data/youtube.json` に保存します。
+
+```bash
+# 動画の情報を更新（長さの取得には YouTube Data API v3 のキーが必要）
+YOUTUBE_API_KEY=xxx npm run watch:sync
+```
+
+- API キーなしでも実行できますが、取得できるのは新しく足した動画のタイトルだけで、長さは出ません。
+- GitHub Actions では push 時と毎日1回、自動で更新します。事前に Secrets の `YOUTUBE_API_KEY` を設定してください。
+- 取得に失敗したときは前回の `youtube.json` でビルドします。
+- `TODO` の項目と取得できなかった動画は、ビルドログに一覧で出ます。

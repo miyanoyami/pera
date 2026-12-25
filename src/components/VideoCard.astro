@@ -1,0 +1,45 @@
+---
+import type { Video } from '../lib/watch';
+
+interface Props {
+  video: Video;
+  section: 'starter' | 'purpose';
+  purposeKey?: string;
+  /** 目的の中での順番。指定すると、番号つきの横長の行で表示する */
+  number?: number;
+}
+
+const { video, section, purposeKey, number } = Astro.props;
+const row = number !== undefined;
+const thumb = `https://i.ytimg.com/vi/${video.id}`;
+---
+
+<a
+  href={`https://www.youtube.com/watch?v=${video.id}`}
+  target="_blank"
+  rel="noopener"
+  data-section={section}
+  data-purpose-key={purposeKey}
+  data-video-id={video.id}
+  class:list={['group', row ? 'grid grid-cols-[1.5rem_7rem_minmax(0,1fr)] md:grid-cols-[2rem_12rem_minmax(0,1fr)] gap-3 md:gap-6 py-4' : 'flex flex-col h-full border border-line bg-white hover:border-ink transition-colors']}
+>
+  {row && <span class="font-serif-en text-xl md:text-2xl leading-none text-gold-deep" aria-hidden="true">{number}</span>}
+  <img
+    src={`${thumb}/mqdefault.jpg`}
+    srcset={video.hd ? `${thumb}/mqdefault.jpg 320w, ${thumb}/maxresdefault.jpg 1280w` : undefined}
+    sizes={video.hd ? (row ? '(min-width: 768px) 12rem, 7rem' : '(min-width: 1024px) 22rem, (min-width: 640px) 50vw, 100vw') : undefined}
+    alt={video.title}
+    width="320"
+    height="180"
+    loading="lazy"
+    class="w-full aspect-video object-cover bg-line"
+  />
+  <div class:list={['min-w-0', !row && 'flex flex-col grow p-5']}>
+    <h3 class:list={['font-mincho leading-snug wrap-anywhere group-hover:text-gold-deep transition-colors', row ? 'text-sm md:text-lg' : 'text-lg']}>{video.title}</h3>
+    {video.note && <p class:list={['mt-2 text-sumi leading-relaxed', row ? 'text-xs md:text-sm' : 'text-sm']}>{video.note}</p>}
+    <p class:list={['flex flex-wrap items-center gap-2 text-xs text-sumi', row ? 'mt-2' : 'mt-auto pt-4']}>
+      {video.badge && <span class="border border-line px-2 py-0.5">{video.badge}</span>}
+      {video.level && <span class="border border-gold-deep text-gold-deep px-2 py-0.5">{video.level}</span>}
+    </p>
+  </div>
+</a>

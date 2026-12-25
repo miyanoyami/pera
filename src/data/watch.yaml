@@ -1,0 +1,101 @@
+# 公式ページ（/pera/miyanoyami）の WATCH に載せる動画
+# 手で書くのは「どの動画を・どの順で・どんな一言で」だけ。
+# タイトルと長さは scripts/sync-youtube.mjs が取得し、src/data/youtube.json に保存する。
+# 「TODO」で始まる値はページに出さず、ビルドログに一覧を出す。episodes に TODO がある間は回数を表示しない。
+# format: short | video | stream / level: 入門 | 実務 | 発展（技術系のみ）
+# 2026-12-25 時点の案。TODO の付いた項目は本人の確認・作業が必要。
+
+starter:            # 人気の動画
+  - id: dOEDbmJn3qQ
+    note: 社会人VTuberの1日を2分で。どんな人か知りたい方に
+    format: video
+  - id: QExVzZU7uas
+    note: 資格試験ガチ勢の勉強法。いちばん登録につながった動画
+    format: video
+  - id: r1gPPRrfjHg
+    note: 難しい技術を10分でかみくだく、技術解説の代表作
+    format: video
+    level: 入門
+
+purposes:           # 目的から選ぶ（上から順に見る）
+  - key: programming
+    label: プログラミング・エンジニアリング入門
+    videos:
+      - { id: t0FCrbz78Ro, format: short,  level: 入門, note: AIで書き始める前に知っておきたい落とし穴 }
+      - { id: jTl6f4eRLCk, format: video,  level: 入門, note: 作って公開するまでの全体像をつかむ }
+      - { id: EuQKT3xMLXs, format: stream, level: 入門, note: 未経験者に0から教える配信シリーズの第1回 }
+      - { id: 38SE3WrFIh4, format: video,  level: 入門, note: 1つの言語を腰を据えて学びたい方に }
+      - { id: FySO9k-WXGE, format: video,  level: 入門, note: AIとLLMの仕組みを30分で }
+      - { id: 8h0Ib72ZH_s, format: video,  level: 入門, title: "【AI開発ハンズオン】初心者とClaude Codeで0から簡易Web DAWを作る", note: AIと一緒に0から作る様子を通しで見たい方に }
+      - { id: u_lsZiBIcGs, format: video,  level: 実務, note: AI時代にどう技術力をつけるか }
+      - { id: fR3mtMQ_eYM, format: video,  level: 実務, note: 新卒・若手向けのコードレビューのやり方 }
+      - { id: j7BdMHtpmmM, format: stream, level: 実務, note: シリーズ「つよバックエンドエンジニアへの道」の入口 }
+  - key: build-to-learn
+    label: つくってまなぶ
+    videos:
+      - { id: 8kdWZHpLGv0, format: stream, level: 発展, note: 小さなLLMを0から作る（全5回） }
+      - { id: AoTBkLx4Zqs, format: stream, level: 発展, note: 簡易的なRDBMSを0から作る }
+      - { id: rsQ_5HxyiLk, format: stream, level: 発展, note: RustとKotlinでWebブラウザを作る }
+      - { id: oL9DEndgbII, format: stream, level: 発展, note: サービスの企画・設計からGo実装まで }
+  - key: study
+    label: 勉強法・資格
+    videos:
+      - { id: QExVzZU7uas, format: video, note: まずはここから }
+      - { id: pfofRRAn38E, format: video, note: 参考書をしっかり理解して読む方法 }
+      - { id: kg-1LvTvXwU, format: video, note: 集中力を保つコツ }
+      - { id: ctUGqXWFg18, format: video, note: 情報処理技術者試験の区分とおすすめ（2022年公開） }   # TODO 内容が今も有効か確認
+      - { id: lcrj7E-35Ls, format: video,  note: 現場で認められるスキルの身に付け方 }
+      - { id: 68spXbkMITU, format: video,  note: 抽象化と言語化の力を伸ばす }
+  - key: running
+    label: ランニング・健康
+    link: { label: トレーニング記録を見る, href: /pera/running }
+    videos:
+      - { id: iESNnF8Tfo0, format: video, note: 陸上VTuber、サブ3.5への道 }
+      - { id: 3TomfRIKSZ0, format: video, note: フルマラソンの能力と練習を真剣に考える }
+      - { id: EoLm-OmjLSQ, format: video, note: 健康的な体重の落とし方 }
+      - { id: -rK-ErHyApw, format: video, note: 勉強ガチ勢の運動のやり方 }
+
+series:             # シリーズを順番に（episodes は第1回から順に）
+  - key: tsuyo-backend
+    title: つよバックエンドエンジニアへの道
+    status: 連載中
+    playlist: PLx90x8w-5s37_-_K8jCn761VIIGyRRAhM   # 22本
+    first: j7BdMHtpmmM
+    order: TODO   # 再生リストは新しい回が先頭（2026-12-25 確認）。YouTube 側で回順に並べ替えたらこの行を消す
+  - key: zero-programming
+    title: 未経験者に0からプログラミングを教える配信
+    status: TODO   # 完結か連載中か
+    playlist: PLx90x8w-5s3610HIkWyqrLp6ynAClwIp_   # 6本
+    first: EuQKT3xMLXs
+    episodes: [EuQKT3xMLXs, TODO_第2回, amC0IElJNeQ, gXUI1iifM3o, ltvUEZNXLAY, TSIaf1BJP-Q, tQ5xYEigVh8, FG_Ax-m6m08]
+    order: TODO   # 再生リストは #8→#3 の順で、#1 と #2 が入っていない（2026-12-25 確認）。直したらこの行を消す
+  - key: java
+    title: ゼロから理解するJava
+    status: 連載中
+    playlist: PLx90x8w-5s37zOulZIhBCcTHkgxviqiMt   # 1本
+    first: 38SE3WrFIh4
+  - key: tiny-llm
+    title: ちっちゃなLLMを0から作りながら学ぶ
+    status: 完結   # TODO 確認
+    playlist: TODO   # 再生リスト未作成
+    episodes: [8kdWZHpLGv0, cOqjAd0x0fk, 0d4Ft51kDx8, 68o2uaIG9Nw, MqlPwfoEzSU]
+  - key: tiny-rdbms
+    title: 簡易的なRDBMSを0から作りながら学ぶ
+    status: TODO
+    playlist: TODO
+    episodes: [AoTBkLx4Zqs, TODO_第2回, ojECG7n85_I]   # TODO 第2回以降のIDを補う
+  - key: browser
+    title: RustとKotlinでWebブラウザを作って学ぶ
+    status: TODO
+    playlist: TODO
+    episodes: [rsQ_5HxyiLk, OpNyx4o4Mvg, TODO_第3回以降]   # 第3回以降があれば補い、なければ TODO を消す
+  - key: webservice-go
+    title: Webサービスの設計とGo言語での実装（2026年1月）
+    status: TODO
+    playlist: TODO
+    episodes: [oL9DEndgbII, 6MtNfD6VN6c, Y_cy07XuIfE, w1oEBoYMjaw, mI0zDTAVId8, lcM-i1mEomg, 7XL7mxH7cqM]
+  - key: engineer-consult
+    title: エンジニア・プログラマの相談に乗る（飲酒雑談）
+    status: 連載中
+    playlist: TODO
+    episodes: [B7nm5GRJUYI, TODO_第二回, 4PZh8XFb414]   # TODO 第二回のIDを補う

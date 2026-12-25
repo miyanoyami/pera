@@ -7,6 +7,8 @@ import sonovLogo from '../assets/images/miyanoyami/sonov_logo.png';
 import sonov2Logo from '../assets/images/miyanoyami/sonov2_logo.png';
 import utableLogo from '../assets/images/miyanoyami/utable_logo.svg';
 import oshiyellLogo from '../assets/images/miyanoyami/oshiyell_logo.png';
+import VideoCard from '../components/VideoCard.astro';
+import { logIssues, purposes, series, starter } from '../lib/watch';
 
 /* # 設計
  * ## 概要
@@ -24,11 +26,16 @@ import oshiyellLogo from '../assets/images/miyanoyami/oshiyell_logo.png';
  * ## ページ構成
  * ヘッダー画像（cover2.webp）
  * → PROFILE（立ち絵＋カードをスライドで切り替え：BASIC / CAREER / SKILLS / FAVORITE / CREATORS）
+ * → WATCH（おすすめ動画。人気の動画／目的から選ぶ／シリーズのタブ切り替え）
  * → HISTORY（横スクロールの年表。年ボタンでジャンプ、初期表示は最新）
  * → WORKS（カルーセル）
  * → GEAR（配信／開発のタブ切り替え）
  * → フッター
- * 各セクションの内容は下記のデータ定義を編集する。
+ * 各セクションの内容は下記のデータ定義を編集する。WATCH だけは src/data/watch.yaml を編集する（README を参照）。
+ *
+ * ## 計測
+ * WATCH の動画リンクには data-section / data-purpose-key / data-video-id を付けてある。
+ * 解析ツールは未決定のため、クリックの送信はまだ実装していない。
  */
 
 const links = [
@@ -136,6 +143,14 @@ const sections = [
   { id: 'gear', label: 'Gear' },
 ];
 
+const watchTabs = [
+  { id: 'watch-top', title: '人気の動画' },
+  { id: 'watch-purpose', title: '目的から選ぶ' },
+  { id: 'watch-series', title: 'シリーズ' },
+];
+logIssues();
+
+const textLink = 'text-gold-deep underline underline-offset-4 hover:text-ink transition-colors';
 const arrowBtn = 'w-10 h-10 border border-ink flex items-center justify-center hover:bg-ink hover:text-paper transition-colors disabled:opacity-25 disabled:pointer-events-none';
 ---
 
@@ -150,7 +165,8 @@ const arrowBtn = 'w-10 h-10 border border-ink flex items-center justify-center h
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
-  <style>
+  <!-- VideoCard にも効かせるため、スコープなしで読み込む -->
+  <style is:global>
     @import "tailwindcss";
 
     @theme {
@@ -184,6 +200,8 @@ const arrowBtn = 'w-10 h-10 border border-ink flex items-center justify-center h
     .font-serif-en {
       font-variant-numeric: lining-nums tabular-nums;
     }
+
+    summary::-webkit-details-marker { display: none; }
 
     /* 横スクロール領域：スクロールバーを隠してスナップさせる */
     .track {
@@ -324,6 +342,70 @@ const arrowBtn = 'w-10 h-10 border border-ink flex items-center justify-center h
             ))}
           </div>
 
+        </div>
+      </div>
+    </section>
+
+    <!-- WATCH：おすすめ動画のタブ切り替え -->
+    <section id="watch" class="border-t border-line">
+      <div class="max-w-6xl mx-auto px-4 md:px-8 py-16 md:py-24">
+        <div class="flex flex-wrap items-end justify-between gap-6 mb-10">
+          <div class="flex items-baseline gap-4">
+            <h2 class="font-serif-en text-4xl md:text-5xl tracking-[0.15em]">WATCH</h2>
+            <span class="font-mincho text-sm text-mute">おすすめ動画</span>
+          </div>
+          <div class="flex border border-ink w-fit" role="tablist" data-tabs>
+            {watchTabs.map((t, i) => (
+              <button type="button" role="tab" data-tab={t.id} aria-selected={i === 0 ? 'true' : 'false'} class="px-3 md:px-5 py-2 font-mincho text-sm text-ink aria-selected:bg-ink aria-selected:text-paper transition-colors">{t.title}</button>
+            ))}
+          </div>
+        </div>
+
+        <div data-panel="watch-top" role="tabpanel">
+          <ul class="grid md:grid-cols-3 gap-5 md:gap-6">
+            {starter.map((v) => <li><VideoCard video={v} section="starter" /></li>)}
+          </ul>
+        </div>
+        <div data-panel="watch-purpose" role="tabpanel" hidden>
+          <div class="space-y-3">
+            {purposes.map((p) => (
+              <details class="group/purpose border border-line open:border-ink bg-white">
+                <summary class="flex items-center justify-between gap-4 cursor-pointer list-none px-5 md:px-8 py-5 font-mincho text-lg md:text-xl hover:text-gold-deep transition-colors">
+                  {p.label}
+                  <span class="flex items-center gap-4 shrink-0 font-sans text-sm text-sumi">
+                    {p.videos.length}本
+                    <span class="text-xl leading-none group-open/purpose:rotate-45 transition-transform" aria-hidden="true">＋</span>
+                  </span>
+                </summary>
+                <div class="px-5 md:px-8 pb-5">
+                  <ol class="border-t border-line divide-y divide-line">
+                    {p.videos.map((v, i) => <li><VideoCard video={v} section="purpose" purposeKey={p.key} number={i + 1} /></li>)}
+                  </ol>
+                  {p.link && <p class="border-t border-line pt-5"><a href={p.link.href} class={textLink}>{p.link.label}</a></p>}
+                </div>
+              </details>
+            ))}
+          </div>
+        </div>
+        <div data-panel="watch-series" role="tabpanel" hidden>
+          <ul class="border-t border-ink">
+            {series.map((s) => (
+              <li class="py-5 border-b border-line md:flex md:items-center md:justify-between md:gap-8">
+                <div>
+                  <h3 class="font-mincho text-lg leading-snug">{s.title}</h3>
+                  {(s.status || s.count) && (
+                    <p class="mt-1 text-sm text-sumi">{[s.status, s.count && `${s.status === '完結' ? '全' : ''}${s.count}回`].filter(Boolean).join('・')}</p>
+                  )}
+                </div>
+                <p class="mt-3 md:mt-0 flex flex-wrap gap-x-6 gap-y-2 shrink-0 text-sm">
+                  {s.first && <a href={`https://www.youtube.com/watch?v=${s.first}`} target="_blank" rel="noopener" data-section="series" data-video-id={s.first} aria-label={`${s.title} 第1回を見る`} class={textLink}>第1回を見る</a>}
+                  {s.playlist && (s.ordered && s.first
+                    ? <a href={`https://www.youtube.com/watch?v=${s.first}&list=${s.playlist}`} target="_blank" rel="noopener" data-section="series" data-video-id={s.first} aria-label={`${s.title} をまとめて再生`} class={textLink}>まとめて再生</a>
+                    : <a href={`https://www.youtube.com/playlist?list=${s.playlist}`} target="_blank" rel="noopener" aria-label={`${s.title} の再生リスト`} class={textLink}>再生リスト</a>)}
+                </p>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
@@ -503,7 +585,7 @@ const arrowBtn = 'w-10 h-10 border border-ink flex items-center justify-center h
       update();
     });
 
-    // タブ（機材）
+    // タブ（おすすめ動画・機材）
     document.querySelectorAll('[data-tabs]').forEach((list) => {
       const tabs = list.querySelectorAll('[data-tab]');
       tabs.forEach((tab) => tab.addEventListener('click', () => {
