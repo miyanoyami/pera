@@ -12,6 +12,12 @@ export const IGNORE_DISTANCE = 500;
 /** フルマラソン以上の距離（m）。詳細タイムは非公開なので、公開リポジトリにも保存しない */
 const SECRET_TIME_DISTANCE = 42000;
 
+/** 計測の不具合で Garmin の獲得標高が誤っている記録の補正値（記録識別子 → m）。再同期しても誤った値に戻さない */
+const ELEVATION_OVERRIDES = {
+  25551717438: 100, // 2026-12-30: Garmin では 859m
+  25562183486: 100, // 2026-12-31: Garmin では 744m
+};
+
 /**
  * 公開してよい項目だけの記録を作る。位置情報・開始時刻・心拍などは含めない。
  * distance: m / duration: 秒（非公開なら null）/ elevation: m / vo2max: 無ければ null
@@ -22,7 +28,7 @@ export function createRun({ id, date, distance, duration, elevation, vo2max }) {
     date,
     distance: Math.round(distance),
     duration: distance >= SECRET_TIME_DISTANCE ? null : Math.round(duration),
-    elevation: Math.round(elevation ?? 0),
+    elevation: ELEVATION_OVERRIDES[id] ?? Math.round(elevation ?? 0),
     vo2max: vo2max ?? null,
   };
 }
